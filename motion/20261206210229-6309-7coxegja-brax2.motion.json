@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "motion-photo-merge",
+  "stillSource": "20261206210229-6309-7coxegja-brax2.src.jpg",
+  "videoSource": "20261206210229-6309-7coxegja-brax2.src.mp4",
+  "output": "20261206210229-6309-7coxegja-brax2.jpg",
+  "videoOffset": 3670899,
+  "videoLength": 6646650,
+  "presentationTimestampUs": null,
+  "createdAt": "2026-12-06T13:02:48.630Z"
+}
