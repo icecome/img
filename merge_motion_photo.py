@@ -67,8 +67,12 @@ def patch_xmp_video_length(xmp_text: str, video_length: int) -> str:
             new,
             flags=re.I,
         )
+        # 修复 F-17：缺 Length 属性时补一个。attrs 不含结尾的 `/>`（由外层正则吃掉），
+        # 旧的 re.sub(r"/?>$", ...) 永远匹配不到 → 静默写出缺 Length 的坏 XMP。
+        # 这里直接把 Length 拼到 attrs 末尾（group0 会把新 attrs 放回 `/>` 之前）。
         if not re.search(r"(?:[A-Za-z_][\w.-]*:)?Length\s*=", new, re.I):
-            new = re.sub(r"/?>$", ' Item:Length="%d"\\g<0>' % video_length, new)
+            sep = " " if new and not new.startswith(" ") and not new.endswith(" ") else ""
+            new = new.rstrip() + f'{sep} Item:Length="{video_length}"'
         return m.group(0).replace(attrs, new)
 
     out = item_tag.sub(repl, xmp_text)
@@ -98,6 +102,20 @@ def patch_xmp_video_length(xmp_text: str, video_length: int) -> str:
                 new,
                 flags=re.I,
             )
+            # 修复 F-17：元素形式缺 <Length> 子元素时补一个（放在 <Mime> 元素之后，沿用其前缀）
+            if not re.search(r"<(?:[A-Za-z_][\w.-]*:)?Length\b", new, re.I):
+                mime_m = re.search(
+                    r"(<(?:([A-Za-z_][\w.-]*):)?Mime\b[^>]*>\s*video/[^<]*</(?:[A-Za-z_][\w.-]*:)?Mime>)",
+                    new,
+                    re.I,
+                )
+                if mime_m:
+                    prefix = (mime_m.group(2) + ":") if mime_m.group(2) else ""
+                    new = new.replace(
+                        mime_m.group(1),
+                        mime_m.group(1) + f"<{prefix}Length>{video_length}</{prefix}Length>",
+                        1,
+                    )
             return m.group(1) + new + m.group(4)
 
         out = elem.sub(repl2, out)

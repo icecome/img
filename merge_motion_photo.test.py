@@ -126,6 +126,20 @@ def main():
     out = m.patch_xmp_video_length(xmp_elem, 2000)
     check("无前缀元素形式命中（m-02 双端一致性）", "<Length>2000</Length>" in out)
 
+    # F-17：属性形式缺 Length 属性时补写（旧实现 re.sub(r"/?>$") 匹配不到 → 静默坏文件）
+    no_length_attr = XMP_MODERN.replace(' Item:Length="1500"', "")
+    out = m.patch_xmp_video_length(no_length_attr, 2222)
+    check("属性形式缺 Length：补写成功（F-17）",
+          'Item:Length="2222"' in out and 'Item:Mime="video/mp4"' in out)
+
+    # F-17：元素形式缺 <Length> 子元素时补写
+    elem_missing = ('<x:xmpmeta><GContainer:Directory xmlns:GContainer="u"><rdf:Seq xmlns:rdf="r">'
+                    '<li><GContainer:Item><GContainer:Mime>video/mp4</GContainer:Mime></GContainer:Item>'
+                    '</li></rdf:Seq></GContainer:Directory></x:xmpmeta>')
+    out = m.patch_xmp_video_length(elem_missing, 3333)
+    check("元素形式缺 Length：补写成功（F-17）",
+          "<GContainer:Length>3333</GContainer:Length>" in out)
+
     print("merge:")
     still_size, old_video_size = 5000, 1500
     full, offset = build_full(XMP_MODERN, still_size, old_video_size)
