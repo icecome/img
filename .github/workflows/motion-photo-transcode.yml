@@ -99,7 +99,10 @@ jobs:
           # 全仓扫描待转码源；产物已存在 → 跳过（幂等）
           PENDING=0
           FAILED=0
-          for f in $(find . -type f -name '*.src.mp4' -not -path './.git/*' | sed 's|^\./||'); do
+          # P2-11/m-xx：用 -print0 + read -d '' 逐条处理（原 `for f in $(find ... | sed ...)`
+          # 按空白分词，文件名含空格/换行时会被截断成多段导致 ffmpeg/merge 报错）
+          while IFS= read -r -d '' f; do
+            f="${f#./}"
             base="${f%.src.mp4}"
             out="${base}.jpg"
             legacy_out="${base}.mp4"
@@ -165,7 +168,7 @@ jobs:
               FAILED=$((FAILED+1))
             fi
             echo "::endgroup::"
-          done
+          done < <(find . -type f -name '*.src.mp4' -not -path './.git/*' -print0)
           echo "pending=${PENDING} failed=${FAILED}" >> "$GITHUB_STEP_SUMMARY"
           # 失败显形：单件失败不中断整批（循环已处理完所有文件，源文件保留原地，
           # cron 下一轮自动重试——重试语义不变）；但批次结束后 FAILED>0 必须
